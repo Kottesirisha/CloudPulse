@@ -1,0 +1,118 @@
+# CloudPulse Test Report
+
+**Developer:** Kotte Sirisha  
+**Environment:** Windows, Node.js `v22.19.0`, npm `10.9.3`  
+**Database Availability During Verification:** MongoDB Atlas configured via `server/.env` (integration tests executed against isolated `cloudpulse_test` database via `resolveTestMongoUri()`).
+
+---
+
+## 1. Automated Unit Tests — BFS Simulation Engine
+
+Command executed:
+
+```bash
+node --test server/tests/simulationEngine.test.js
+```
+
+Result: **12/12 PASSED** (duration: `994.62ms`, suite: `6.34ms`).
+
+| # | Test Scenario | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| 1 | Single service failure | Only failed service counted; 0 affected, 0 healthy, 100% impact | `failedCount: 1, affectedCount: 0, impactPercentage: 100` | Pass |
+| 2 | Direct dependent failure | Edge `A -> B` propagates failure from `B` to `A`, not `A` to `B` | `dbFail` affects `api` (100%); `apiFail` affects 0 (50%) | Pass |
+| 3 | Cascading failure (6-service example) | DB failure affects Order, API Gateway, Frontend; Auth & Payment healthy; 66.67% | Exact match (`impactPercentage: 66.67`, path verified) | Pass |
+| 4 | Circular dependencies | Cycle `A -> B -> C -> A` terminates safely without loops | Terminated cleanly; 2 affected, 0 healthy, 100% | Pass |
+| 5 | Disconnected services | Unrelated component stays healthy | `affectedCount: 1, healthyCount: 2, impactPercentage: 50` | Pass |
+| 6 | Duplicate counting & diamond graph | Duplicate edges and shared diamond ancestors counted once | `totalServices: 4, affectedCount: 3`, 4 unique snapshot edges | Pass |
+| 7 | Invalid failed service ID / empty infra | Throws `SimulationError` (`400` empty/blank, `404` missing) | Exact status codes thrown | Pass |
+| 8 | Impact percentage rounding | 1 of 3 services failed = `33.33%` | `33.33` | Pass |
+| 9 | Critical service impact | Includes failed service when Critical and Critical dependents | Exact match (`Core DB`, `Gateway`; 0 for Low-tier leaf) | Pass |
+| 10 | Demo infrastructure DB failure | 8 services; PostgreSQL failure affects 4, healthy 3, impact `62.5%` | Exact match (`62.5%`, 4 critical impacted) | Pass |
+| 11 | Self-dependency edge handling | Self-edge ignored safely during reverse BFS | `affectedCount: 1, impactPercentage: 100` | Pass |
+| 12 | Input immutability | Input arrays/objects remain unchanged | JSON snapshot before and after identical | Pass |
+
+---
+
+## 2. Express Middleware & Route Smoke Tests (No Database)
+
+Command executed against `server/app.js` with an ephemeral port:
+
+| Scenario | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| `GET /api/health` (DB disconnected) | HTTP `503`, `database: "disconnected"` | `503` `{ success: false, status: 'degraded', database: 'disconnected' }` | Pass |
+| `GET /api/unknown` | HTTP `404` JSON error | `404` `{ success: false, message: 'API endpoint not found: GET /api/unknown' }` | Pass |
+| `GET /api/services/invalid-id` | HTTP `400` invalid ObjectId error | `400` `{ success: false, message: 'Invalid ID format for "id". Expected a valid MongoDB ObjectId.' }` | Pass |
+
+---
+
+## 3. Code Quality & Build Verification
+
+| Check | Command | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Server ESLint | `npm run lint --prefix server` | 0 errors, 0 warnings | Exit 0, clean output | Pass |
+| Client ESLint | `npm run lint --prefix client` | 0 errors, 0 warnings | Exit 0, clean output (after flat-config fix) | Pass |
+| Client Production Build | `npm run build --prefix client` | Clean Vite build in `client/dist/` | Built in `8.76s` (`1698` modules; `522.49 kB` JS bundle advisory noted) | Pass |
+
+---
+
+## 4. MongoDB-Backed API Integration Tests
+
+Suite at `server/tests/api.integration.test.js`. Command executed:
+
+```bash
+npm run test:api
+```
+
+Result: **3/3 PASSED** (duration: `4643.83ms`, suite: `3659.52ms`).
+
+| Test Scenario | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| `GET /api/health` (DB connected) | `200`, `database: "connected"` | `200`, `status: "ok"`, `database: "connected"` (`64.20ms`) | Pass |
+| Service CRUD + duplicate name rejection + invalid ID | `201`, `200`, `409`, `400` | Passed (`1255.32ms`) | Pass |
+| Dependency create, self-edge rejection, duplicate rejection, nonexistent ID rejection | `201`, `400`, `409`, `404` | Passed (verified inside CRUD suite) | Pass |
+| Dependency cleanup after service deletion | Related edges removed | Passed (`deletedDependenciesCount: 1`, remaining `0`) | Pass |
+| Demo infrastructure idempotent load | First `201` (8+8), second `200` (`alreadyLoaded: true`) | Passed (`1448.66ms`) | Pass |
+| Simulation persistence & snapshot retrieval | `201`, `62.5%` impact, 8-service snapshot | Passed (`impactPercentage: 62.5`, 8 services & 8 links) | Pass |
+| Dashboard live counts | Matches DB totals | Passed (`8` services, `8` deps, `1` sim, `62.5%` latest) | Pass |
+
+---
+
+## 5. Browser End-to-End Verification
+
+Executed against live servers (`http://localhost:5000` + MongoDB Atlas and `http://localhost:5173`):
+
+| Check | Status | Actual Result |
+|---|---|---|
+| Dashboard renders with live DB stats | Pass | Rendered `API Connected`, initial `0/0/0/0`, updated to `8/8/4/1` |
+| Sidebar navigation & responsive mobile menu | Pass | All 6 routes worked; `390x844` hamburger opened/closed mobile drawer cleanly |
+| Add/Edit/Delete service forms & filters | Pass | Search `Order`, type `Database`, create/edit/delete `Temp Test Cache` all succeeded |
+| Demo infrastructure button & idempotency | Pass | First load added 8+8; second load returned already-loaded with zero duplicates |
+| React Flow Dependency Map | Pass | 8 custom nodes, 8 arrows, inspector panel populated, self-dependency blocked |
+| Failure Simulator & history persistence after refresh | Pass | PostgreSQL failure = `62.5%` (1 failed, 4 affected, 3 healthy, 4 critical); reset cleared visuals only; full reload retained history & snapshot drawer |
+| About page | Pass | Rendered problem statement, `O(V + E)` complexity, stack, limitations, `Kotte Sirisha` |
+| Console errors & failed HTTP requests | Pass | `0` console errors, `0` failed requests (`>= 400`) |
+| UI fix re-verification (`StatCard` & `MiniMap`) | Pass | Single-line aligned stat cards (`y: 141.83px`); compact top-right MiniMap (`152x102px`) has zero node overlap |
+| Screenshots saved in `docs/screenshots/` | Pending | Capture final images into `docs/screenshots/` before GitHub submission |
+
+---
+
+## 6. Bugs Discovered & Fixes Implemented
+
+1. **`npm install --prefix` failed in sandbox cwd:** Using `Set-Location` inside the target folder resolved the path cleanly.
+2. **Client ESLint v9 false positives on JSX components (117 warnings):** Updated `client/eslint.config.js` to set `varsIgnorePattern: '^[A-Z_]'` in `no-unused-vars`, reducing warnings to **0**.
+3. **Loopback socket blocked in standard sandbox:** Confirmed `server/app.js` HTTP smoke tests pass cleanly outside the sandbox.
+4. **Credentials accidentally placed in `server/.env.example`:** Moved real `MONGODB_URI` to gitignored `server/.env` and restored `server/.env.example` to safe placeholder values; created `client/.env`.
+5. **Integration test URI resolution:** Updated `server/tests/api.integration.test.js` to load `dotenv/config` and derive an isolated `/cloudpulse_test` DB URI so tests never modify the primary database.
+6. **React Flow MiniMap overlapped `Notification Service`:** Moved `MiniMap` to `position="top-right"` with compact `152x102px` dimensions on both `DependencyMap.jsx` and `FailureSimulator.jsx`.
+7. **Overview `TOTAL DEPENDENCIES` label wrapped to 2 lines:** Updated `StatCard.jsx` heading styling (`text-[11px] truncate`) so all 4 card labels and values align on one crisp baseline.
+
+---
+
+## 7. Known Limitations
+
+- Vite reports a non-blocking informational warning that the main JS bundle (`522.49 kB` minified, `164.56 kB` gzip) exceeds 500 kB due to bundling React Flow in the main entry. Route-level lazy loading can split it if needed.
+- On the `/simulator` canvas, the MiniMap node rectangles remain light before simulation runs (color-coding activates after a simulation).
+- On `/history` below `lg` width, rightmost table columns require horizontal scroll inside the table wrapper.
+- Single-user local MVP without authentication or RBAC.
+- Static binary failure model (does not simulate partial degradation, retries, or latency).
+- Mandatory Frigga Cloud **Code0** extension activities remain **Pending** in `docs/CODE0_EXPERIENCE.md`.

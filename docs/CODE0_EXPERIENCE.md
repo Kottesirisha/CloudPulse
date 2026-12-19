@@ -1,0 +1,116 @@
+# Code0 Experience Log — CloudPulse
+
+> **Mandatory Frigga Cloud Requirement:**  
+> Frigga Cloud requires genuine, independent use of the **Code0 VS Code extension** ([marketplace.visualstudio.com/items?itemName=frigga.code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0)).  
+> Antigravity assisted with initial scaffolding and implementation, **not** as a substitute for Code0.  
+> All five activities below are marked **Pending** until Kotte Sirisha executes them directly inside VS Code using Code0 and records real evidence.
+
+**Developer:** Kotte Sirisha  
+**Project:** CloudPulse – Interactive Cloud Dependency & Failure Impact Simulator  
+**Extension:** `frigga.code0` (VS Code)
+
+---
+
+## Activity 1: MongoDB Schema and API Validation Review
+
+- **Status:** Pending
+- **Development Task:** Review Mongoose schemas (`Service`, `Dependency`, `Simulation`), duplicate-prevention indexes, self-dependency validation, and REST API error handling for edge cases.
+- **Relevant Files:**
+  - `server/models/Service.js`
+  - `server/models/Dependency.js`
+  - `server/models/Simulation.js`
+  - `server/controllers/serviceController.js`
+  - `server/controllers/dependencyController.js`
+  - `server/middleware/errorHandler.js`
+- **Actual Code0 Prompt:** `[Paste the exact prompt you ran in Code0]`
+- **Code0 Suggestions:** `[Summarize Code0's actual findings and suggestions]`
+- **Changes Accepted or Rejected:** `[List what you applied or declined and why]`
+- **Independent Verification Performed:** `[e.g., npm run test:api, Postman/curl checks, lint]`
+- **Actual Outcome:** `[Record observed behavior after review]`
+- **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
+
+---
+
+## Activity 2: BFS Algorithm Correctness Review
+
+- **Status:** Pending
+- **Development Task:** Verify reverse dependency adjacency construction, cycle safety, index-pointer queue efficiency, duplicate-counting prevention, impact percentage rounding, and propagation path reconstruction.
+- **Relevant Files:**
+  - `server/services/simulationEngine.js`
+  - `server/tests/simulationEngine.test.js`
+- **Actual Code0 Prompt:** `[Paste the exact prompt you ran in Code0]`
+- **Code0 Suggestions:** `[Summarize Code0's actual findings and suggestions]`
+- **Changes Accepted or Rejected:** `[List what you applied or declined and why]`
+- **Independent Verification Performed:** `[e.g., node --test tests/simulationEngine.test.js]`
+- **Actual Outcome:** `[Record observed behavior after review]`
+- **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
+
+---
+
+## Activity 3: React Flow Component Review
+
+- **Status:** Pending
+- **Development Task:** Review custom React Flow node rendering, edge styling, node position persistence, connection error handling, and simulation status highlighting for bugs and usability improvements.
+- **Relevant Files:**
+  - `client/src/components/CustomServiceNode.jsx`
+  - `client/src/pages/DependencyMap.jsx`
+  - `client/src/pages/FailureSimulator.jsx`
+- **Actual Code0 Prompt:** `[Paste the exact prompt you ran in Code0]`
+- **Code0 Suggestions:** `[Summarize Code0's actual findings and suggestions]`
+- **Changes Accepted or Rejected:** `[List what you applied or declined and why]`
+- **Independent Verification Performed:** `[e.g., manual UI checks + npm run build]`
+- **Actual Outcome:** `[Record observed behavior after review]`
+- **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
+
+---
+
+## Activity 4: Test Generation and Debugging
+
+- **Status:** Pending
+- **Development Task:** Ask Code0 to identify missing edge-case tests for either the BFS simulation engine or Express APIs, add at least one meaningful test, and debug any failures.
+- **Relevant Files:**
+  - `server/tests/simulationEngine.test.js`
+  - `server/tests/api.integration.test.js`
+- **Actual Code0 Prompt:** `[Paste the exact prompt you ran in Code0]`
+- **Code0 Suggestions:** `[Summarize Code0's actual findings and suggestions]`
+- **Changes Accepted or Rejected:** `[List what you applied or declined and why]`
+- **Independent Verification Performed:** `[e.g., npm test && npm run test:api]`
+- **Actual Outcome:** `[Record observed behavior after review]`
+- **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
+
+---
+
+## Activity 5: Code Refactoring and Maintainability Review
+
+- **Status:** Pending
+- **Development Task:** Review shared logic across frontend pages and backend controllers for duplication, clarity, naming consistency, and small safe refactors.
+- **Relevant Files:**
+  - `client/src/services/api.js`
+  - `client/src/pages/Dashboard.jsx`
+  - `client/src/pages/ServiceManager.jsx`
+  - `server/controllers/simulationController.js`
+- **Actual Code0 Prompt:** `[Paste the exact prompt you ran in Code0]`
+- **Code0 Suggestions:** `[Summarize Code0's actual findings and suggestions]`
+- **Changes Accepted or Rejected:** `[List what you applied or declined and why]`
+- **Independent Verification Performed:** `[e.g., npm run lint && npm run build && npm test]`
+- **Actual Outcome:** `[Record observed behavior after review]`
+- **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
+
+---
+
+## Five Short Prompts to Paste into Code0 (VS Code)
+
+1. **MongoDB Schema & Validation Review:**  
+   `Review server/models/Service.js, Dependency.js, Simulation.js, and server/controllers/dependencyController.js for validation gaps, race conditions, and duplicate-key handling. Suggest minimal improvements.`
+
+2. **BFS Algorithm Correctness Review:**  
+   `Audit server/services/simulationEngine.js for correctness on cycles, diamond graphs, disconnected nodes, duplicate edges, and O(V + E) traversal complexity. Point out any edge cases or subtle bugs.`
+
+3. **React Flow Component Review:**  
+   `Review client/src/pages/DependencyMap.jsx, FailureSimulator.jsx, and CustomServiceNode.jsx for React Flow best practices, stale-state issues, unnecessary re-renders, and edge-deletion UX improvements.`
+
+4. **Test Generation & Debugging:**  
+   `Analyze server/tests/simulationEngine.test.js and suggest 3 additional edge-case tests we missed (e.g., large graphs, multi-root cycles, invalid inputs). Provide code using node:test and node:assert/strict.`
+
+5. **Code Refactoring & Maintainability:**  
+   `Inspect client/src/pages/DependencyMap.jsx and FailureSimulator.jsx for duplicated graph node/edge mapping logic and suggest a clean helper refactor without changing existing behavior.`
