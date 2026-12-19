@@ -22,7 +22,7 @@ const dependencySchema = new mongoose.Schema(
 // Prevent duplicate directed edges (A depends on B).
 dependencySchema.index({ sourceServiceId: 1, targetServiceId: 1 }, { unique: true });
 
-dependencySchema.pre('validate', function preventSelfDependency(next) {
+dependencySchema.pre('validate', function preventSelfDependency() {
   if (
     this.sourceServiceId &&
     this.targetServiceId &&
@@ -30,7 +30,6 @@ dependencySchema.pre('validate', function preventSelfDependency(next) {
   ) {
     this.invalidate('targetServiceId', 'A service cannot depend on itself.');
   }
-  next();
 });
 
 const Dependency = mongoose.model('Dependency', dependencySchema);

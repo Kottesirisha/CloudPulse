@@ -281,13 +281,19 @@ Simulating failure on **PostgreSQL Database** in the demo infrastructure:
 Run unit tests (no database required):
 
 ```bash
-npm test
+npm test --prefix server
 ```
 
 Run API integration tests (requires running MongoDB):
 
 ```bash
-npm run test:api
+npm run test:api --prefix server
+```
+
+Run all unit and API integration tests:
+
+```bash
+npm run test:all --prefix server
 ```
 
 Run linters:
@@ -306,7 +312,7 @@ npm run lint
 
 ## Known Limitations
 
-- Single-user local demonstration MVP — **authentication and RBAC must be added** before exposing publicly.
+- Single-user local assessment MVP with no authentication by design. All API endpoints are unauthenticated; authentication and authorization are a known limitation and must be added before production or public deployment.
 - Models static binary failure propagation (does not simulate partial degradation, failovers, retries, or latency).
 - No real-time telemetry or live cloud provider integrations.
 - Main client bundle exceeds Vite's 500 kB advisory warning due to React Flow; route-level code splitting can reduce initial bundle size.

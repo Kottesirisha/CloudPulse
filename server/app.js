@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
+import { apiRateLimiter } from './middleware/rateLimiters.js';
 import apiRoutes from './routes/index.js';
 
 export function createApp() {
@@ -21,13 +22,12 @@ export function createApp() {
         }
         return callback(new Error('Origin not allowed by CORS policy.'));
       },
-      credentials: true,
     })
   );
 
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/api', apiRoutes);
+  app.use('/api', apiRateLimiter, apiRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test tests/simulationEngine.test.js",
+    "test": "node --test tests/simulationEngine.test.js tests/security.test.js",
     "test:api": "node --test tests/api.integration.test.js",
     "test:all": "node --test tests/*.test.js",
     "lint": "eslint ."
@@ -17,7 +17,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "mongoose": "^8.9.5"
+    "express-rate-limit": "^8.7.6",
+    "mongoose": "9.13.6"
   },
   "devDependencies": {
     "eslint": "^9.18.0",

@@ -12,8 +12,8 @@ async function startServer() {
     app.listen(PORT, () => {
       console.log(`CloudPulse API server running on http://localhost:${PORT}`);
     });
-  } catch (err) {
-    console.error('Failed to start CloudPulse server:', err.message);
+  } catch {
+    console.error('Failed to start CloudPulse server. Verify the database configuration.');
     process.exit(1);
   }
 }

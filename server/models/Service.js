@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
-import { CRITICALITY_LEVELS, SERVICE_TYPES } from '../config/constants.js';
+import {
+  CRITICALITY_LEVELS,
+  MAX_GRAPH_COORDINATE,
+  SERVICE_TYPES,
+} from '../config/constants.js';
 
 const serviceSchema = new mongoose.Schema(
   {
@@ -44,10 +48,14 @@ const serviceSchema = new mongoose.Schema(
       x: {
         type: Number,
         default: 200,
+        min: -MAX_GRAPH_COORDINATE,
+        max: MAX_GRAPH_COORDINATE,
       },
       y: {
         type: Number,
         default: 150,
+        min: -MAX_GRAPH_COORDINATE,
+        max: MAX_GRAPH_COORDINATE,
       },
     },
   },
@@ -57,12 +65,11 @@ const serviceSchema = new mongoose.Schema(
   }
 );
 
-serviceSchema.pre('validate', function syncNameLower(next) {
+serviceSchema.pre('validate', function syncNameLower() {
   if (this.name && typeof this.name === 'string') {
     this.name = this.name.trim();
     this.nameLower = this.name.toLowerCase();
   }
-  next();
 });
 
 serviceSchema.set('toJSON', {

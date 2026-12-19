@@ -1,4 +1,11 @@
-import { CRITICALITY_LEVELS, SERVICE_TYPES } from '../config/constants.js';
+import mongoose from 'mongoose';
+import {
+  CRITICALITY_LEVELS,
+  MAX_DEPENDENCIES,
+  MAX_GRAPH_COORDINATE,
+  MAX_SERVICES,
+  SERVICE_TYPES,
+} from '../config/constants.js';
 import Dependency from '../models/Dependency.js';
 import Service from '../models/Service.js';
 
@@ -6,11 +13,21 @@ function sanitizePosition(position, fallback = { x: 240, y: 180 }) {
   if (!position || typeof position !== 'object') {
     return fallback;
   }
-  const x = Number(position.x);
-  const y = Number(position.y);
+  const x = position.x === undefined ? fallback.x : position.x;
+  const y = position.y === undefined ? fallback.y : position.y;
+  if (
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    Math.abs(x) > MAX_GRAPH_COORDINATE ||
+    Math.abs(y) > MAX_GRAPH_COORDINATE
+  ) {
+    return null;
+  }
   return {
-    x: Number.isFinite(x) ? x : fallback.x,
-    y: Number.isFinite(y) ? y : fallback.y,
+    x,
+    y,
   };
 }
 
@@ -31,7 +48,7 @@ export async function getServices(req, res) {
     filter.criticality = criticality;
   }
 
-  const services = await Service.find(filter).sort({ createdAt: -1 });
+  const services = await Service.find(filter).sort({ createdAt: -1 }).limit(MAX_SERVICES);
   res.status(200).json({
     success: true,
     count: services.length,
@@ -49,8 +66,12 @@ export async function getServiceById(req, res) {
   }
 
   const [outgoingDeps, incomingDeps] = await Promise.all([
-    Dependency.find({ sourceServiceId: service._id }).populate('targetServiceId', 'name type criticality'),
-    Dependency.find({ targetServiceId: service._id }).populate('sourceServiceId', 'name type criticality'),
+    Dependency.find({ sourceServiceId: service._id })
+      .populate('targetServiceId', 'name type criticality')
+      .limit(MAX_DEPENDENCIES),
+    Dependency.find({ targetServiceId: service._id })
+      .populate('sourceServiceId', 'name type criticality')
+      .limit(MAX_DEPENDENCIES),
   ]);
 
   return res.status(200).json({
@@ -88,12 +109,20 @@ export async function createService(req, res) {
     y: 100 + Math.floor(count / 4) * 150,
   };
 
+  const sanitizedPosition = sanitizePosition(position, defaultPosition);
+  if (!sanitizedPosition) {
+    return res.status(400).json({
+      success: false,
+      message: `Position coordinates must be finite numbers between -${MAX_GRAPH_COORDINATE} and ${MAX_GRAPH_COORDINATE}.`,
+    });
+  }
+
   const service = await Service.create({
     name: trimmedName,
     description: typeof description === 'string' ? description.trim() : '',
     type: type || 'Other',
     criticality: criticality || 'Medium',
-    position: sanitizePosition(position, defaultPosition),
+    position: sanitizedPosition,
   });
 
   return res.status(201).json({
@@ -149,7 +178,14 @@ export async function updateService(req, res) {
   }
 
   if (position !== undefined) {
-    service.position = sanitizePosition(position, service.position);
+    const sanitizedPosition = sanitizePosition(position, service.position);
+    if (!sanitizedPosition) {
+      return res.status(400).json({
+        success: false,
+        message: `Position coordinates must be finite numbers between -${MAX_GRAPH_COORDINATE} and ${MAX_GRAPH_COORDINATE}.`,
+      });
+    }
+    service.position = sanitizedPosition;
   }
 
   await service.save();
@@ -162,26 +198,47 @@ export async function updateService(req, res) {
 }
 
 export async function deleteService(req, res) {
-  const service = await Service.findById(req.params.id);
-  if (!service) {
+  const session = await mongoose.startSession();
+  let serviceName;
+  let deletedServiceId;
+  let deletedDependenciesCount = 0;
+
+  try {
+    await session.withTransaction(async () => {
+      const service = await Service.findById(req.params.id).session(session);
+      if (!service) {
+        return;
+      }
+
+      const deletedDeps = await Dependency.deleteMany(
+        {
+          $or: [{ sourceServiceId: service._id }, { targetServiceId: service._id }],
+        },
+        { session }
+      );
+
+      await Service.deleteOne({ _id: service._id }, { session });
+      serviceName = service.name;
+      deletedServiceId = service._id;
+      deletedDependenciesCount = deletedDeps.deletedCount;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  if (!deletedServiceId) {
     return res.status(404).json({
       success: false,
       message: 'Service not found.',
     });
   }
 
-  const deletedDeps = await Dependency.deleteMany({
-    $or: [{ sourceServiceId: service._id }, { targetServiceId: service._id }],
-  });
-
-  await service.deleteOne();
-
   return res.status(200).json({
     success: true,
-    message: `Service "${service.name}" deleted along with ${deletedDeps.deletedCount} related dependency link(s).`,
+    message: `Service "${serviceName}" deleted along with ${deletedDependenciesCount} related dependency link(s).`,
     data: {
-      deletedServiceId: service._id,
-      deletedDependenciesCount: deletedDeps.deletedCount,
+      deletedServiceId,
+      deletedDependenciesCount,
     },
   });
 }

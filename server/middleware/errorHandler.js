@@ -52,7 +52,14 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
-  const statusCode = err.statusCode || 500;
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: 'Request body exceeds the allowed size.',
+    });
+  }
+
+  const statusCode = err.statusCode || err.status || 500;
   if (statusCode >= 500) {
     console.error('Unhandled server error:', err.message);
   }

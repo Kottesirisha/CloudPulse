@@ -1,4 +1,9 @@
 import mongoose from 'mongoose';
+import {
+  MAX_DEPENDENCIES,
+  MAX_SERVICES,
+  MAX_SIMULATION_HISTORY,
+} from '../config/constants.js';
 import Dependency from '../models/Dependency.js';
 import Service from '../models/Service.js';
 import Simulation from '../models/Simulation.js';
@@ -7,7 +12,10 @@ import { runFailureSimulation } from '../services/simulationEngine.js';
 export async function createSimulation(req, res) {
   const { failedServiceId } = req.body || {};
 
-  if (!failedServiceId || !mongoose.Types.ObjectId.isValid(failedServiceId)) {
+  if (
+    typeof failedServiceId !== 'string' ||
+    !mongoose.Types.ObjectId.isValid(failedServiceId)
+  ) {
     return res.status(400).json({
       success: false,
       message: 'A valid failedServiceId (MongoDB ObjectId) is required.',
@@ -15,9 +23,17 @@ export async function createSimulation(req, res) {
   }
 
   const [services, dependencies] = await Promise.all([
-    Service.find().lean(),
-    Dependency.find().lean(),
+    Service.find().limit(MAX_SERVICES + 1).lean(),
+    Dependency.find().limit(MAX_DEPENDENCIES + 1).lean(),
   ]);
+
+  if (services.length > MAX_SERVICES || dependencies.length > MAX_DEPENDENCIES) {
+    const error = new Error(
+      `Simulation supports up to ${MAX_SERVICES} services and ${MAX_DEPENDENCIES} dependencies.`
+    );
+    error.statusCode = 413;
+    throw error;
+  }
 
   const result = runFailureSimulation(services, dependencies, failedServiceId);
   const simulation = await Simulation.create(result);
@@ -45,7 +61,8 @@ export async function getSimulations(req, res) {
 
   const simulations = await Simulation.find(filter)
     .select('-infrastructureSnapshot')
-    .sort(sortOption);
+    .sort(sortOption)
+    .limit(MAX_SIMULATION_HISTORY);
 
   return res.status(200).json({
     success: true,

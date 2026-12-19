@@ -21,6 +21,7 @@ import {
   getSimulations,
 } from '../controllers/simulationController.js';
 import { asyncHandler, validateObjectIdParam } from '../middleware/validateObjectId.js';
+import { demoRateLimiter, simulationRateLimiter } from '../middleware/rateLimiters.js';
 
 const router = Router();
 
@@ -44,10 +45,10 @@ router.delete('/dependencies/:id', validateObjectIdParam('id'), asyncHandler(del
 
 // Infrastructure Graph & Demo
 router.get('/graph', asyncHandler(getGraph));
-router.post('/demo', asyncHandler(loadDemo));
+router.post('/demo', demoRateLimiter, asyncHandler(loadDemo));
 
 // Simulations
-router.post('/simulations', asyncHandler(createSimulation));
+router.post('/simulations', simulationRateLimiter, asyncHandler(createSimulation));
 router.get('/simulations', asyncHandler(getSimulations));
 router.get('/simulations/:id', validateObjectIdParam('id'), asyncHandler(getSimulationById));
 router.delete('/simulations/:id', validateObjectIdParam('id'), asyncHandler(deleteSimulation));

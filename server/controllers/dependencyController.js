@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { MAX_DEPENDENCIES } from '../config/constants.js';
 import Dependency from '../models/Dependency.js';
 import Service from '../models/Service.js';
 
@@ -6,7 +7,8 @@ export async function getDependencies(_req, res) {
   const dependencies = await Dependency.find()
     .populate('sourceServiceId', 'name type criticality')
     .populate('targetServiceId', 'name type criticality')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .limit(MAX_DEPENDENCIES);
 
   res.status(200).json({
     success: true,
@@ -26,6 +28,8 @@ export async function createDependency(req, res) {
   }
 
   if (
+    typeof sourceServiceId !== 'string' ||
+    typeof targetServiceId !== 'string' ||
     !mongoose.Types.ObjectId.isValid(sourceServiceId) ||
     !mongoose.Types.ObjectId.isValid(targetServiceId)
   ) {

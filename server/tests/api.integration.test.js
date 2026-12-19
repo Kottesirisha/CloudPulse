@@ -7,27 +7,21 @@ import Dependency from '../models/Dependency.js';
 import Service from '../models/Service.js';
 import Simulation from '../models/Simulation.js';
 
-function resolveTestMongoUri() {
-  if (process.env.TEST_MONGODB_URI) {
-    return process.env.TEST_MONGODB_URI;
-  }
-  const baseUri = process.env.MONGODB_URI;
-  if (!baseUri) {
-    return 'mongodb://127.0.0.1:27017/cloudpulse_test';
-  }
-  try {
-    const parsed = new URL(baseUri);
-    parsed.pathname = '/cloudpulse_test';
-    return parsed.toString();
-  } catch {
-    return 'mongodb://127.0.0.1:27017/cloudpulse_test';
-  }
-}
+const MONGODB_URI = process.env.MONGODB_URI;
+const TEST_DATABASE_NAME = 'cloudpulse_test';
 
-const TEST_MONGODB_URI = resolveTestMongoUri();
+if (!MONGODB_URI) {
+  throw new Error('MONGODB_URI must be configured to run API integration tests.');
+}
 
 let server;
 let baseUrl;
+
+function assertTestDatabaseSelected() {
+  if (mongoose.connection.db?.databaseName !== TEST_DATABASE_NAME) {
+    throw new Error('Refusing to modify or drop a database other than cloudpulse_test.');
+  }
+}
 
 async function api(path, options = {}) {
   const res = await fetch(`${baseUrl}${path}`, {
@@ -40,7 +34,11 @@ async function api(path, options = {}) {
 
 describe('CloudPulse REST API Integration Tests', () => {
   before(async () => {
-    await mongoose.connect(TEST_MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect(MONGODB_URI, {
+      dbName: TEST_DATABASE_NAME,
+      serverSelectionTimeoutMS: 5000,
+    });
+    assertTestDatabaseSelected();
     await Promise.all([
       Service.deleteMany({}),
       Dependency.deleteMany({}),
@@ -62,8 +60,12 @@ describe('CloudPulse REST API Integration Tests', () => {
       await new Promise((resolve) => server.close(resolve));
     }
     if (mongoose.connection.readyState === 1) {
-      await mongoose.connection.dropDatabase();
-      await mongoose.disconnect();
+      try {
+        assertTestDatabaseSelected();
+        await mongoose.connection.dropDatabase();
+      } finally {
+        await mongoose.disconnect();
+      }
     }
   });
 
@@ -78,6 +80,18 @@ describe('CloudPulse REST API Integration Tests', () => {
     const invalid = await api('/services/not-an-object-id');
     assert.equal(invalid.status, 400);
 
+    const invalidSimulationId = await api('/simulations', {
+      method: 'POST',
+      body: JSON.stringify({ failedServiceId: 123 }),
+    });
+    assert.equal(invalidSimulationId.status, 400);
+
+    const invalidDependencyIds = await api('/dependencies', {
+      method: 'POST',
+      body: JSON.stringify({ sourceServiceId: 123, targetServiceId: '0123456789abcdef01234567' }),
+    });
+    assert.equal(invalidDependencyIds.status, 400);
+
     const created = await api('/services', {
       method: 'POST',
       body: JSON.stringify({
@@ -89,6 +103,24 @@ describe('CloudPulse REST API Integration Tests', () => {
     });
     assert.equal(created.status, 201);
     const serviceId = created.body.data._id;
+
+    const invalidPosition = await api('/services', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Invalid Position Service',
+        position: { x: 10001, y: 0 },
+      }),
+    });
+    assert.equal(invalidPosition.status, 400);
+
+    const invalidType = await api('/services', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Invalid Type Service',
+        type: 'Unexpected',
+      }),
+    });
+    assert.equal(invalidType.status, 400);
 
     // Duplicate name (case-insensitive)
     const dup = await api('/services', {
@@ -108,6 +140,12 @@ describe('CloudPulse REST API Integration Tests', () => {
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.body.data.criticality, 'High');
+
+    const invalidUpdatedPosition = await api(`/services/${serviceId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ position: { x: 0, y: -10001 } }),
+    });
+    assert.equal(invalidUpdatedPosition.status, 400);
 
     // List & filter
     const list = await api('/services?search=Auth&type=Authentication');

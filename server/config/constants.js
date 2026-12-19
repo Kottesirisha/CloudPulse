@@ -12,6 +12,11 @@ export const SERVICE_TYPES = [
 
 export const CRITICALITY_LEVELS = ['Low', 'Medium', 'High', 'Critical'];
 
+export const MAX_GRAPH_COORDINATE = 10000;
+export const MAX_SERVICES = 1000;
+export const MAX_DEPENDENCIES = 5000;
+export const MAX_SIMULATION_HISTORY = 100;
+
 /**
  * Demo infrastructure dataset.
  * Edge convention: source depends on target (source -> target).

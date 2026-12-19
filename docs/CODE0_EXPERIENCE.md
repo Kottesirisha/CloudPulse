@@ -9,6 +9,17 @@
 **Project:** CloudPulse – Interactive Cloud Dependency & Failure Impact Simulator  
 **Extension:** `frigga.code0` (VS Code)
 
+## Supplemental Activity: Dependency Security and Mongoose Compatibility Review
+
+- **Status:** Completed
+- **Date:** 2026-12-19
+- **Scope:** Mongoose 8-to-9 migration readiness, reported npm audit findings, and backend compatibility verification.
+- **Changes:** Pinned Mongoose to `9.13.6`, which resolves MongoDB driver `7.9.1`; converted both schema `pre('validate')` hooks to callback-free middleware; rejected non-string ObjectId inputs; added root `npm run test:all`.
+- **Security review:** `npm audit --prefix server` reported zero vulnerabilities both before and after the upgrade. This did not reproduce the two critical findings reported before this activity. Public advisories [GHSA-pcrw-h46h-c93h](https://github.com/advisories/GHSA-pcrw-h46h-c93h) and [GHSA-vg7j-7cwx-8wgw](https://github.com/advisories/GHSA-vg7j-7cwx-8wgw) list fixed Mongoose 8 versions below the reported `8.24.15`; no claim is made that this upgrade resolved unrelated findings.
+- **Verification:** `npm run test:all` — 20/20 passed against Atlas with test database `cloudpulse_test`; transactional service deletion and demo loading passed; PostgreSQL demo failure impact remained `62.5%`. `npm ls mongoose mongodb --prefix server` confirmed `mongoose@9.13.6` and `mongodb@7.9.1`. Backend lint passed; client production build passed with the existing Vite chunk-size advisory.
+- **Credentials and database safety:** No database credentials were read, printed, or changed. API integration setup explicitly selects `cloudpulse_test` and checks the selected database before cleanup/drop operations.
+- **Original five Code0 assessment activities:** Their statuses below remain independent; this supplemental dependency activity does not mark them complete.
+
 ---
 
 ## Activity 1: MongoDB Schema and API Validation Review

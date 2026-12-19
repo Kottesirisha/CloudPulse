@@ -2,7 +2,7 @@
 
 **Developer:** Kotte Sirisha  
 **Environment:** Windows, Node.js `v22.19.0`, npm `10.9.3`  
-**Database Availability During Verification:** MongoDB Atlas configured via `server/.env` (integration tests executed against isolated `cloudpulse_test` database via `resolveTestMongoUri()`).
+**Database Availability During Verification:** MongoDB Atlas was reachable. API integration tests explicitly selected `cloudpulse_test` through Mongoose's `dbName` connection option and verified the selected database before cleanup.
 
 ---
 
@@ -102,7 +102,7 @@ Executed against live servers (`http://localhost:5000` + MongoDB Atlas and `http
 2. **Client ESLint v9 false positives on JSX components (117 warnings):** Updated `client/eslint.config.js` to set `varsIgnorePattern: '^[A-Z_]'` in `no-unused-vars`, reducing warnings to **0**.
 3. **Loopback socket blocked in standard sandbox:** Confirmed `server/app.js` HTTP smoke tests pass cleanly outside the sandbox.
 4. **Credentials accidentally placed in `server/.env.example`:** Moved real `MONGODB_URI` to gitignored `server/.env` and restored `server/.env.example` to safe placeholder values; created `client/.env`.
-5. **Integration test URI resolution:** Updated `server/tests/api.integration.test.js` to load `dotenv/config` and derive an isolated `/cloudpulse_test` DB URI so tests never modify the primary database.
+5. **Integration test database isolation:** `server/tests/api.integration.test.js` loads dotenv before reading `MONGODB_URI`, overrides the database with Mongoose's `dbName: 'cloudpulse_test'`, and verifies the active database before cleanup/drop. No test falls back to localhost or drops the application database.
 6. **React Flow MiniMap overlapped `Notification Service`:** Moved `MiniMap` to `position="top-right"` with compact `152x102px` dimensions on both `DependencyMap.jsx` and `FailureSimulator.jsx`.
 7. **Overview `TOTAL DEPENDENCIES` label wrapped to 2 lines:** Updated `StatCard.jsx` heading styling (`text-[11px] truncate`) so all 4 card labels and values align on one crisp baseline.
 
@@ -116,3 +116,24 @@ Executed against live servers (`http://localhost:5000` + MongoDB Atlas and `http
 - Single-user local MVP without authentication or RBAC.
 - Static binary failure model (does not simulate partial degradation, retries, or latency).
 - Mandatory Frigga Cloud **Code0** extension activities remain **Pending** in `docs/CODE0_EXPERIENCE.md`.
+
+---
+
+## 8. Mongoose 9 Dependency Security and Compatibility Verification
+
+Executed on 2026-12-19 after upgrading the backend dependency:
+
+| Check | Command | Actual Result | Status |
+|---|---|---|---|
+| Pre-upgrade audit baseline | `npm audit --prefix server` | `found 0 vulnerabilities` | Pass |
+| Mongoose upgrade | `npm install mongoose@9.13.6 --save-exact --prefix server` | Completed; package is pinned exactly to `9.13.6`; npm reported `found 0 vulnerabilities` | Pass |
+| Full root test suite | `npm run test:all` | **20/20 passed:** 3 MongoDB API integration tests, 5 security/input tests, and 12 simulation-engine tests | Pass |
+| Transaction and demo behavior | Covered by API integration suite | Service deletion cleanup and idempotent demo transaction passed; PostgreSQL failure result remained `62.5%` impact, 4 affected, 3 healthy | Pass |
+| Post-upgrade audit | `npm audit --prefix server` | `found 0 vulnerabilities` | Pass |
+| Installed database libraries | `npm ls mongoose mongodb --prefix server` | `mongoose@9.13.6`, `mongodb@7.9.1` | Pass |
+| Backend lint | `npm run lint --prefix server` | ESLint exited successfully with no findings | Pass |
+| Client production build | `npm run build --prefix client` | Vite build succeeded; existing advisory for the 522.49 kB minified main chunk remains | Pass |
+
+Both before- and after-upgrade audits reported zero vulnerabilities, so the two critical findings described before this review were not reproduced by the audit commands run here. The upgrade was not represented as the fix for those unobserved findings. Mongoose 9 compatibility work removed callback-style `next()` from the two schema validation hooks; the test that used deprecated `validateSync()` was changed to async validation and the final full-suite run passed without that deprecation warning.
+
+The integration suite connected to MongoDB Atlas and selected only `cloudpulse_test` using Mongoose's `dbName` option. It confirmed the selected database before cleanup and database-drop operations. No database credential values were logged or modified.

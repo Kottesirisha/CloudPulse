@@ -7,8 +7,8 @@ export async function connectDatabase(mongoUri) {
 
   mongoose.set('strictQuery', true);
 
-  mongoose.connection.on('error', (err) => {
-    console.error('MongoDB connection error:', err.message);
+  mongoose.connection.on('error', () => {
+    console.error('MongoDB connection error.');
   });
 
   mongoose.connection.on('disconnected', () => {
@@ -20,10 +20,8 @@ export async function connectDatabase(mongoUri) {
       serverSelectionTimeoutMS: 5000,
     });
     console.log('Connected to MongoDB.');
-  } catch (err) {
-    throw new Error(
-      `Failed to connect to MongoDB. Verify that MongoDB is running and MONGODB_URI is valid. Details: ${err.message}`
-    );
+  } catch {
+    throw new Error('Failed to connect to MongoDB. Verify that MongoDB is running and configured.');
   }
 }
 

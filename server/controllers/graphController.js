@@ -1,11 +1,12 @@
 import Dependency from '../models/Dependency.js';
 import Service from '../models/Service.js';
+import { MAX_DEPENDENCIES, MAX_SERVICES } from '../config/constants.js';
 import { loadDemoInfrastructure } from '../services/demoService.js';
 
 export async function getGraph(_req, res) {
   const [services, dependencies] = await Promise.all([
-    Service.find().sort({ createdAt: 1 }).lean(),
-    Dependency.find().sort({ createdAt: 1 }).lean(),
+    Service.find().sort({ createdAt: 1 }).limit(MAX_SERVICES).lean(),
+    Dependency.find().sort({ createdAt: 1 }).limit(MAX_DEPENDENCIES).lean(),
   ]);
 
   const serviceIds = new Set(services.map((s) => s._id.toString()));
