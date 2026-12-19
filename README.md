@@ -26,7 +26,7 @@
 - [Running the Application](#running-the-application)
 - [Loading Demo Infrastructure](#loading-demo-infrastructure)
 - [Example Failure Simulation](#example-failure-simulation)
-- [Screenshots](#screenshots)
+- [Application Screenshots](#application-screenshots)
 - [Testing & Verified Results](#testing--verified-results)
 - [Known Limitations](#known-limitations)
 - [Future Enhancements](#future-enhancements)
@@ -112,7 +112,7 @@ CloudPulse/
 │   ├── package.json
 │   └── server.js
 ├── docs/
-│   ├── screenshots/          # Add verified UI screenshots here
+│   ├── screenshots/          # Verified application UI & Code0 screenshots
 │   ├── CODE0_EXPERIENCE.md   # Genuine Code0 activities log (3 completed)
 │   └── TEST_REPORT.md        # Verified test execution report
 ├── .gitignore
@@ -267,14 +267,49 @@ Simulating failure on **PostgreSQL Database** in the demo infrastructure:
 - **Overall Impact:** `(1 + 4) / 8 × 100 = 62.5%`
 - **Critical Services Impacted (4):** PostgreSQL Database, Order Service, Authentication Service, API Gateway
 
-## Screenshots
+## Application Screenshots
 
-*Placeholder — add screenshots to `docs/screenshots/` after starting the application with MongoDB connected:*
+### 1. Overview Dashboard
 
-- `[Dashboard Overview](./docs/screenshots/dashboard.png)` *(pending)*
-- `[Dependency Map](./docs/screenshots/dependency-map.png)` *(pending)*
-- `[Failure Simulator](./docs/screenshots/failure-simulator.png)` *(pending)*
-- `[Simulation History](./docs/screenshots/simulation-history.png)` *(pending)*
+Displays live MongoDB infrastructure counts (services, dependencies, critical services, and simulations), service type distribution, latest simulated blast radius, quick actions, and recent simulation activity.
+
+![CloudPulse Overview Dashboard](./docs/screenshots/dashboard.png)
+
+### 2. Service Manager
+
+Provides full CRUD management for cloud services with live search by name, service type and criticality filters, validation feedback, and delete confirmation dialogs.
+
+![CloudPulse Service Manager](./docs/screenshots/service-manager.png)
+
+### 3. Dependency Map
+
+Interactive React Flow topology where each directed edge (`A → B`) represents **A depends on B**. Supports drag-and-drop position persistence, visual node connections, dropdown link creation, dependency deletion, zoom/pan/fit-view controls, compact minimap, and a node/edge inspector panel.
+
+![CloudPulse Dependency Map](./docs/screenshots/dependency-map.png)
+
+### 4. Failure Simulator
+
+Authoritative backend reverse-BFS failure analysis showing the failed service in red, affected dependents in orange, healthy services in green, animated propagation paths, blast-radius progress bar (`62.5%` on the demo PostgreSQL Database scenario), and shortest representative propagation chains.
+
+![CloudPulse Failure Simulator](./docs/screenshots/failure-simulator.png)
+
+### 5. Simulation History
+
+Searchable and sortable record of persisted simulation runs stored in MongoDB, including a snapshot detail drawer so historical analyses stay accurate even if services or dependencies change later.
+
+![CloudPulse Simulation History](./docs/screenshots/simulation-history.png)
+
+### 6. About
+
+Concise project overview covering the problem statement, reverse-BFS algorithm and `O(V + E)` traversal complexity, MERN technology stack, application limitations, and developer details.
+
+![CloudPulse About Page](./docs/screenshots/about.png)
+
+### Code0 Usage Evidence
+
+Screenshot from the **Code0 VS Code extension** (`frigga.code0`) on cumulative branch `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3` showing the completed Code0 tasks panel.
+
+![Code0 VS Code Extension Evidence](./docs/screenshots/code0-evidence.png)
 
 ## Testing & Verified Results
 

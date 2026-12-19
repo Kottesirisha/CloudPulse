@@ -8,7 +8,8 @@
 **Project:** CloudPulse – Interactive Cloud Dependency & Failure Impact Simulator  
 **Extension:** `frigga.code0` (VS Code)  
 **Cumulative Branch:** `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3`  
-**Cumulative Baseline Commit:** `41428fa707a2ef2af6cf9d7757c0d972c44b1ece`
+**Cumulative Baseline Commit:** `41428fa707a2ef2af6cf9d7757c0d972c44b1ece`  
+**Screenshot Evidence:** [`docs/screenshots/code0-evidence.png`](./screenshots/code0-evidence.png) (VS Code `frigga.code0` extension panel on `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3`, showing 4 tasks with 3 completed as `Done` and reaching the daily 400-call CodeZero usage limit)
 
 ---
 
