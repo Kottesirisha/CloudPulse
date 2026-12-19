@@ -8,4 +8,15 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'xyflow-vendor': ['@xyflow/react'],
+          'ui-vendor': ['axios', 'lucide-react'],
+        },
+      },
+    },
+  },
 });

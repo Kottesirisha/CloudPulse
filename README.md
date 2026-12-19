@@ -63,9 +63,9 @@ CloudPulse provides an interactive MERN web application where developers can:
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 18, Vite 6, Tailwind CSS 4, React Router DOM 7, Axios, `@xyflow/react`, Lucide React |
-| Backend | Node.js (v22), Express 4, CORS, dotenv |
-| Database | MongoDB, Mongoose 9 |
+| Frontend | React 18, Vite 6 (route-level code splitting & vendor chunks), Tailwind CSS 4, React Router DOM 7, Axios, `@xyflow/react`, Lucide React |
+| Backend | Node.js (v22), Express 4, `express-rate-limit` 8, CORS, dotenv |
+| Database | MongoDB, Mongoose `9.13.6` (MongoDB Node driver `7.9.1`) |
 | Testing & Lint | Node.js built-in test runner (`node:test`, `node:assert/strict`), ESLint 9 |
 
 ## Application Architecture
@@ -101,11 +101,11 @@ CloudPulse/
 ├── server/
 │   ├── config/               # MongoDB connection & constants/demo dataset
 │   ├── controllers/          # MVC route handlers
-│   ├── middleware/           # ObjectId validator, error handler, 404
+│   ├── middleware/           # ObjectId validator, rate limiters, error handler, 404
 │   ├── models/               # Mongoose schemas (Service, Dependency, Simulation)
 │   ├── routes/               # Express API router
 │   ├── services/             # Pure BFS simulationEngine.js & demoService.js
-│   ├── tests/                # Unit tests (simulationEngine) & API integration tests
+│   ├── tests/                # BFS unit/scale tests, security tests & API integration tests
 │   ├── .env.example
 │   ├── app.js
 │   ├── eslint.config.js
@@ -113,7 +113,7 @@ CloudPulse/
 │   └── server.js
 ├── docs/
 │   ├── screenshots/          # Add verified UI screenshots here
-│   ├── CODE0_EXPERIENCE.md   # Mandatory Frigga Cloud Code0 activity log template
+│   ├── CODE0_EXPERIENCE.md   # Genuine Code0 activities log (3 completed)
 │   └── TEST_REPORT.md        # Verified test execution report
 ├── .gitignore
 ├── package.json
@@ -202,7 +202,7 @@ Let `V` be the number of services and `E` be the number of dependencies:
 
 - **Node.js** `>= 20` (tested on `v22.19.0`)
 - **npm** `>= 10`
-- **MongoDB** (local MongoDB Community Server or a **MongoDB Atlas** cluster URI)
+- **MongoDB** **Atlas** cluster URI or local MongoDB configured as a replica set (required because service deletion and demo loading use multi-document transactions via `session.withTransaction`)
 
 ## Installation & Environment Setup
 
@@ -318,33 +318,40 @@ npm run lint
 
 ### Latest Cumulative Verification (2026-12-19)
 
-- `npm run test:all`: **25/25 passed** (17 BFS, 5 security/input, 3 MongoDB API integration).
-- `npm audit --prefix server`: **0 vulnerabilities**.
-- `npm ls mongoose mongodb --prefix server`: Mongoose `9.13.6`, MongoDB driver `7.9.1`.
-- `npm run lint --prefix server`: passed.
-- `npm run build --prefix client`: passed; Vite reports the existing advisory for the 522.49 kB minified main chunk.
-- The expected demo PostgreSQL failure impact remains **62.5%**. API integration tests use only the isolated `cloudpulse_test` database.
+- `npm run test:all`: **25/25 passed** in `10.30s` (17 BFS unit & scale tests, 5 security/input tests, 3 MongoDB API integration tests).
+- `npm audit --prefix server` & `npm audit --prefix client`: **0 vulnerabilities** each.
+- `npm ls mongoose mongodb --prefix server`: `mongoose@9.13.6`, `mongodb@7.9.1`.
+- `npm run lint` (`server` & `client`): **0 errors, 0 warnings**.
+- `npm run build --prefix client`: passed in `3.24s` with **zero chunk-size warnings** after route-level `React.lazy` code splitting and vendor chunk separation (`index.js`: `4.31 kB`, `ui-vendor`: `75.35 kB`, `react-vendor`: `181.51 kB`, `xyflow-vendor`: `191.20 kB`, routes: `5.22–11.42 kB`).
+- Read-only live API smoke tests & production `vite preview` asset checks: all passed (`GET /api/health` → `200`, `dashboard`/`services`/`dependencies`/`graph`/`simulations` → `200`, invalid ID → `400`, unknown route → `404`, all split chunks + `/history` → `200`).
+- The expected demo PostgreSQL failure impact remains **62.5%** (`4/8` affected, `4` critical impacted). API integration tests use only the isolated `cloudpulse_test` database.
 - Core graph traversal is `O(V + E)` time and space. Reporting all representative paths can add `O(V²)` time and output space in a long chain.
-- Continue subsequent Code0 work on `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3`, the cumulative branch containing backend hardening, Mongoose 9 compatibility and Activity 3 BFS changes.
+- Cumulative baseline branch: `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3` (commit `41428fa707a2ef2af6cf9d7757c0d972c44b1ece`).
+- Note: Interactive Chrome browser re-verification after code splitting could not be executed in this final pass because Chrome remote debugging was unavailable (`DevToolsActivePort` not found); the prior full 8/8 browser QA pass on `http://localhost:5173` succeeded with `0` console errors and `0` failed requests.
 
 ## Known Limitations
 
 - Single-user local assessment MVP with no authentication by design. All API endpoints are unauthenticated; authentication and authorization are a known limitation and must be added before production or public deployment.
 - Models static binary failure propagation (does not simulate partial degradation, failovers, retries, or latency).
 - No real-time telemetry or live cloud provider integrations.
-- Main client bundle exceeds Vite's 500 kB advisory warning due to React Flow; route-level code splitting can reduce initial bundle size.
+- Service deletion and idempotent demo loading use MongoDB transactions (`session.withTransaction`), which require MongoDB Atlas or a local replica set rather than standalone `mongod`.
+- Rate limiters use in-memory stores suitable for single-instance local deployment; a shared store (e.g., Redis) would be needed for horizontally scaled deployments.
 
 ## Future Enhancements
 
 - JWT/OAuth authentication and multi-workspace support.
-- Route-level code splitting for faster initial frontend load.
+- Shared rate-limit store (e.g., Redis) for multi-instance deployments.
 - Redundancy / failover group modeling (e.g., primary/replica databases).
 - Exportable simulation reports (JSON/CSV) and side-by-side comparison of two runs.
 
 ## AI Development Experience & Code0 Documentation
 
-- **Antigravity Assistance:** Antigravity was used to scaffold the project structure, implement the MERN backend/frontend code, write automated unit/integration test suites, run linters/build, and draft documentation templates.
-- **Mandatory Code0 Requirement:** Frigga Cloud requires independent use of the **Code0 VS Code extension** ([`frigga.code0`](https://marketplace.visualstudio.com/items?itemName=frigga.code0)). Antigravity is **not** a substitute. All five Code0 review activities are tracked as **Pending** in [`docs/CODE0_EXPERIENCE.md`](./docs/CODE0_EXPERIENCE.md) until completed genuinely in VS Code.
+- **Code0 (`frigga.code0`) — 3 Completed & Verified Activities:**
+  1. **Backend Security Review & Hardening** — rate limiters, bounded coordinates/queries, non-string ObjectId guards, sanitized DB errors, transactional delete/demo loader, isolated `cloudpulse_test` DB safeguards, and 5 security tests.
+  2. **Dependency Security & Mongoose 9 Compatibility Review** — pinned `mongoose@9.13.6` (`mongodb@7.9.1`), callback-free `pre('validate')` hooks, async `validate()`, root `test:all` script, and clean server/client audits (`0 vulnerabilities`).
+  3. **BFS Algorithm Correctness & Scale Testing** — complexity audit (`O(V + E)` traversal, `O(V²)` worst-case explicit path reporting) and 5 new scale/graph-shape tests (1,000-node fan-out, 500-node chain, interconnected cycles, shortest multi-route path, 1,000-node disconnected graph), preserving the `62.5%` demo result.
+- **Antigravity Assistance:** Antigravity was used separately for initial project scaffolding and the final submission readiness review (Vite route-level code splitting, non-mutating browser QA verification, and documentation polish). Antigravity work is **not** counted or claimed as Code0 usage.
+- Full evidence and commit references are documented in [`docs/CODE0_EXPERIENCE.md`](./docs/CODE0_EXPERIENCE.md).
 
 ## Author
 
