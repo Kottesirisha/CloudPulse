@@ -107,7 +107,7 @@
 - **Actual Outcome:** `[Record observed behavior after review]`
 - **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
 
-### Activity 3: BFS Correctness and Performance Review — 2026-12-19
+### Supplemental BFS Correctness and Performance Review — 2026-12-19
 
 - **Status:** Implemented and verified on the cumulative Activity 1–3 branch.
 - **Review:** Reverse adjacency correctly propagates failure from a failed dependency to its dependents. The visited set prevents duplicate counting and cycles from looping; BFS parent/depth tracking selects shortest representative propagation paths. Impact calculation continues to include the failed service, preserving the demo result of `62.5%`.
