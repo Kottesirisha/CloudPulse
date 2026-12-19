@@ -137,3 +137,39 @@ Executed on 2026-12-19 after upgrading the backend dependency:
 Both before- and after-upgrade audits reported zero vulnerabilities, so the two critical findings described before this review were not reproduced by the audit commands run here. The upgrade was not represented as the fix for those unobserved findings. Mongoose 9 compatibility work removed callback-style `next()` from the two schema validation hooks; the test that used deprecated `validateSync()` was changed to async validation and the final full-suite run passed without that deprecation warning.
 
 The integration suite connected to MongoDB Atlas and selected only `cloudpulse_test` using Mongoose's `dbName` option. It confirmed the selected database before cleanup and database-drop operations. No database credential values were logged or modified.
+
+## 9. Cumulative Activities 1–3 Verification — 2026-12-19
+
+Command executed from the repository root:
+
+```bash
+npm run test:all
+```
+
+The root `test:all` script delegates to `npm run test:all --prefix server`, which runs `node --test tests/*.test.js`.
+
+**Actual result: 25 tests; 25 passed, 0 failed.** The cumulative suite contains 17 BFS tests (12 existing plus five scale/graph-shape cases), 5 security/input tests, and 3 MongoDB API integration tests. The PostgreSQL demo failure case returns exactly `62.5%` impact.
+
+| Added case | Verified behavior |
+|---|---|
+| 1,000-service fan-out | 999 dependents reached exactly once; 100% impact |
+| 500-service chain | All 499 dependents reached; longest path depth and endpoints verified |
+| Interconnected cycles | Traversal terminates, all eight dependents counted once |
+| Multiple routes to a target | Representative path uses the shortest route (depth 2) |
+| 1,000-service disconnected graph | 24 dependents reached; 975 services remain healthy; 2.5% impact |
+
+The implementation's core adjacency construction and BFS traversal are `O(V + E)` time and `O(V + E)` space. Returning a complete representative path for every affected service can add `O(V²)` time and output space for a long chain. No algorithm optimization was made because the scale cases passed and no measured evidence justified changing the implementation.
+
+Additional cumulative verification commands and actual outcomes:
+
+```bash
+npm ci --prefix server
+npm audit --prefix server
+npm ls mongoose mongodb --prefix server
+npm run lint --prefix server
+npm run build --prefix client
+```
+
+`npm ci --prefix server` completed and reported zero vulnerabilities; audit reported zero vulnerabilities; installed versions were Mongoose `9.13.6` and MongoDB driver `7.9.1`; backend lint passed; client production build passed with a non-blocking advisory for the 522.49 kB minified JavaScript chunk. No performance timing claim is made from graph tests; they assert graph invariants instead.
+
+The API integration tests selected `cloudpulse_test` via Mongoose's `dbName` option and verified the selected database before cleanup/drop. No `.env` credential values were accessed or recorded. The BFS branch now includes the hardening baseline; use `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3` as the cumulative base for future activities.

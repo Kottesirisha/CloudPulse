@@ -107,6 +107,16 @@
 - **Actual Outcome:** `[Record observed behavior after review]`
 - **Screenshot or Commit Evidence:** `[Link screenshot in docs/screenshots/ or commit hash]`
 
+### Activity 3: BFS Correctness and Performance Review — 2026-12-19
+
+- **Status:** Implemented and verified on the cumulative Activity 1–3 branch.
+- **Review:** Reverse adjacency correctly propagates failure from a failed dependency to its dependents. The visited set prevents duplicate counting and cycles from looping; BFS parent/depth tracking selects shortest representative propagation paths. Impact calculation continues to include the failed service, preserving the demo result of `62.5%`.
+- **Tests added:** 1,000-service fan-out, 500-service dependency chain, interconnected cycles, multiple routes with shortest-path selection, and a 1,000-service graph with a large disconnected component.
+- **Complexity:** Adjacency construction and traversal are `O(V + E)` time and `O(V + E)` space. Reporting all explicit paths can require `O(V²)` time and output space on a chain. No traversal optimization was warranted by these tests; wall-clock performance thresholds were intentionally not asserted.
+- **Verification:** On the cumulative branch, `npm run test:all` passed **25/25** (17 BFS, 5 security/input, 3 MongoDB API integration). The PostgreSQL demo failure remains at `62.5%`. `npm audit --prefix server` reported zero vulnerabilities; `npm ls mongoose mongodb --prefix server` resolved Mongoose `9.13.6` and MongoDB driver `7.9.1`; backend lint passed and the client production build succeeded with the existing >500 kB chunk advisory.
+- **Branch continuity:** Continue subsequent Code0 activities on `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3`, which now includes the backend-hardening/Mongoose 9 baseline and BFS work. The original hardening branch remains available.
+- **Evidence:** Actual command output from the cumulative workspace on 2026-12-19. No credentials were accessed or recorded.
+
 ---
 
 ## Five Short Prompts to Paste into Code0 (VS Code)

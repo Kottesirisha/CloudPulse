@@ -65,7 +65,7 @@ CloudPulse provides an interactive MERN web application where developers can:
 |---|---|
 | Frontend | React 18, Vite 6, Tailwind CSS 4, React Router DOM 7, Axios, `@xyflow/react`, Lucide React |
 | Backend | Node.js (v22), Express 4, CORS, dotenv |
-| Database | MongoDB, Mongoose 8 |
+| Database | MongoDB, Mongoose 9 |
 | Testing & Lint | Node.js built-in test runner (`node:test`, `node:assert/strict`), ESLint 9 |
 
 ## Application Architecture
@@ -296,19 +296,36 @@ Run all unit and API integration tests:
 npm run test:all --prefix server
 ```
 
+Run all backend tests:
+
+```bash
+npm run test:all
+```
+
 Run linters:
 
 ```bash
 npm run lint
 ```
 
-### Verified Results (see [`docs/TEST_REPORT.md`](./docs/TEST_REPORT.md))
+### Previously Verified Results (see [`docs/TEST_REPORT.md`](./docs/TEST_REPORT.md))
 
 - **BFS Unit Tests (`server/tests/simulationEngine.test.js`):** `12/12 PASSED`
 - **MongoDB API Integration Tests (`server/tests/api.integration.test.js`):** `3/3 PASSED` against isolated `cloudpulse_test` DB
 - **End-to-End Browser Verification (`http://localhost:5173`):** All 8 functional & responsive checks **PASSED** (`0` console errors, `0` failed HTTP requests)
 - **ESLint (`server` & `client`):** `0 errors, 0 warnings`
 - **Client Production Build (`vite build`):** Passed in `8.76s` (`522.49 kB` minified / `164.56 kB` gzip)
+
+### Latest Cumulative Verification (2026-12-19)
+
+- `npm run test:all`: **25/25 passed** (17 BFS, 5 security/input, 3 MongoDB API integration).
+- `npm audit --prefix server`: **0 vulnerabilities**.
+- `npm ls mongoose mongodb --prefix server`: Mongoose `9.13.6`, MongoDB driver `7.9.1`.
+- `npm run lint --prefix server`: passed.
+- `npm run build --prefix client`: passed; Vite reports the existing advisory for the 522.49 kB minified main chunk.
+- The expected demo PostgreSQL failure impact remains **62.5%**. API integration tests use only the isolated `cloudpulse_test` database.
+- Core graph traversal is `O(V + E)` time and space. Reporting all representative paths can add `O(V²)` time and output space in a long chain.
+- Continue subsequent Code0 work on `code0/c-users-kotte-code0-plans-cloudpulse-bfs-activity3`, the cumulative branch containing backend hardening, Mongoose 9 compatibility and Activity 3 BFS changes.
 
 ## Known Limitations
 

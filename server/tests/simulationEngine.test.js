@@ -268,3 +268,114 @@ describe('CloudPulse BFS Failure Simulation Engine', () => {
     assert.equal(JSON.stringify({ services, deps }), snapshotBefore);
   });
 });
+
+describe('CloudPulse BFS scale and graph-shape regressions', () => {
+  it('handles a 1,000-service fan-out without duplicate impact counts', () => {
+    const services = Array.from({ length: 1000 }, (_, index) =>
+      makeService(`service-${index}`, `Service ${index}`)
+    );
+    const dependencies = services
+      .slice(1)
+      .map((service) => makeDep(service._id, services[0]._id));
+
+    const result = runFailureSimulation(services, dependencies, services[0]._id);
+
+    assert.equal(result.totalServices, 1000);
+    assert.equal(result.affectedCount, 999);
+    assert.equal(result.healthyCount, 0);
+    assert.equal(result.impactPercentage, 100);
+    assert.equal(new Set(result.affectedServices.map((service) => service.serviceId)).size, 999);
+  });
+
+  it('handles a long dependency chain and returns each representative path', () => {
+    const chainLength = 500;
+    const services = Array.from({ length: chainLength }, (_, index) =>
+      makeService(`chain-${index}`, `Chain ${index}`)
+    );
+    const dependencies = services.slice(1).map((service, index) =>
+      makeDep(service._id, services[index]._id)
+    );
+
+    const result = runFailureSimulation(services, dependencies, services[0]._id);
+
+    assert.equal(result.affectedCount, chainLength - 1);
+    assert.equal(result.healthyCount, 0);
+    assert.equal(result.propagationPaths.length, chainLength - 1);
+    assert.equal(result.propagationPaths.at(-1).depth, chainLength - 1);
+    assert.equal(result.propagationPaths.at(-1).pathIds.length, chainLength);
+    assert.equal(result.propagationPaths.at(-1).pathIds[0], services[0]._id);
+    assert.equal(result.propagationPaths.at(-1).pathIds.at(-1), services.at(-1)._id);
+  });
+
+  it('terminates across multiple interconnected cycles and counts each service once', () => {
+    const services = Array.from({ length: 9 }, (_, index) =>
+      makeService(`cycle-${index}`, `Cycle ${index}`)
+    );
+    const dependencies = [
+      makeDep('cycle-1', 'cycle-0'),
+      makeDep('cycle-2', 'cycle-1'),
+      makeDep('cycle-0', 'cycle-2'),
+      makeDep('cycle-3', 'cycle-2'),
+      makeDep('cycle-4', 'cycle-3'),
+      makeDep('cycle-2', 'cycle-4'),
+      makeDep('cycle-5', 'cycle-4'),
+      makeDep('cycle-6', 'cycle-5'),
+      makeDep('cycle-4', 'cycle-6'),
+      makeDep('cycle-7', 'cycle-6'),
+      makeDep('cycle-8', 'cycle-7'),
+      makeDep('cycle-6', 'cycle-8'),
+    ];
+
+    const result = runFailureSimulation(services, dependencies, 'cycle-0');
+    const affectedIds = result.affectedServices.map((service) => service.serviceId);
+
+    assert.equal(result.affectedCount, 8);
+    assert.equal(result.healthyCount, 0);
+    assert.equal(new Set(affectedIds).size, 8);
+    assert.equal(result.impactPercentage, 100);
+    assert.equal(result.propagationPaths.length, 8);
+  });
+
+  it('selects a shortest representative path when multiple routes reach one service', () => {
+    const services = ['root', 'long-a', 'long-b', 'near', 'target'].map((id) =>
+      makeService(id, id)
+    );
+    const dependencies = [
+      makeDep('long-a', 'root'),
+      makeDep('long-b', 'long-a'),
+      makeDep('target', 'long-b'),
+      makeDep('near', 'root'),
+      makeDep('target', 'near'),
+    ];
+
+    const result = runFailureSimulation(services, dependencies, 'root');
+    const targetPath = result.propagationPaths.find((path) => path.serviceId === 'target');
+
+    assert.equal(targetPath.depth, 2);
+    assert.deepEqual(targetPath.pathIds, ['root', 'near', 'target']);
+    assert.equal(result.affectedCount, 4);
+    assert.equal(new Set(result.affectedServices.map((service) => service.serviceId)).size, 4);
+  });
+
+  it('keeps a large disconnected component healthy while traversing the failed component', () => {
+    const services = Array.from({ length: 1000 }, (_, index) =>
+      makeService(`partition-${index}`, `Partition ${index}`)
+    );
+    const dependencies = [];
+    for (let index = 1; index < 25; index += 1) {
+      dependencies.push(makeDep(services[index]._id, services[index - 1]._id));
+    }
+    for (let index = 26; index < services.length; index += 1) {
+      dependencies.push(makeDep(services[index]._id, services[index - 1]._id));
+    }
+    dependencies.push(makeDep(services[25]._id, services.at(-1)._id));
+
+    const result = runFailureSimulation(services, dependencies, services[0]._id);
+
+    assert.equal(result.totalServices, 1000);
+    assert.equal(result.affectedCount, 24);
+    assert.equal(result.healthyCount, 975);
+    assert.equal(result.impactPercentage, 2.5);
+    assert.ok(result.healthyServices.every((service) => Number(service.serviceId.split('-')[1]) >= 25));
+  });
+});
